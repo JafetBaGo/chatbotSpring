@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Georgie Chat</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#22d3ee; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+    .container{max-width:840px;margin:0 auto;padding:24px;}
+    .card{background:var(--panel);border:1px solid #1f2937;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;height:85vh}
+    .header{padding:16px 20px;border-bottom:1px solid #1f2937;display:flex;align-items:center;gap:12px;position:relative}
+    .profile-img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)}
+    .dot{width:10px;height:10px;border-radius:999px;background:var(--accent);box-shadow:0 0 16px var(--accent);position:absolute;right:20px}
+    .title{font-weight:700}
+    .chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:75%;padding:12px 14px;border-radius:12px;line-height:1.35;font-size:15px;white-space:pre-wrap}
+    .user{align-self:flex-end;background:#2563eb}
+    .bot{align-self:flex-start;background:#374151}
+    .footer{display:flex;gap:10px;padding:12px;border-top:1px solid #1f2937;background:#0b1220}
+    input{flex:1;background:#0b1220;color:var(--text);border:1px solid #1f2937;border-radius:10px;padding:12px;font-size:15px;outline:none}
+    button{background:var(--accent);color:#00343a;border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+    .hint{color:var(--muted);font-size:13px;padding:0 16px 12px}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <div class="header">
+      <img src="georgie.png" alt="Profile" class="profile-img" />
+      <div class="title">Georgie Chat</div>
+      <div class="dot"></div>
+    </div>
+    <div id="chat" class="chat"></div>
+    <div class="hint">💡 El chat te guiará paso a paso. Responde cada pregunta y tus datos se guardarán automáticamente.</div>
+    <div class="footer">
+      <input id="input" type="text" placeholder="Escribe tu mensaje..." />
+      <button id="send">Enviar</button>
+    </div>
+  </div>
+</div>
+<script>
+  const chat = document.getElementById('chat');
+  const input = document.getElementById('input');
+  const sendBtn = document.getElementById('send');
+
+  function pushMsg(text, who){
+    const div = document.createElement('div');
+    div.className = `msg ${who}`;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  async function ask(text){
+    pushMsg(text, 'user');
+    input.value='';
+    try{
+      const res = await fetch('/api/chat/message',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({pregunta:text})
+      });
+      const data = await res.json();
+      pushMsg(data.respuesta || 'Sin respuesta', 'bot');
+    }catch(e){
+      pushMsg('Error contactando al servidor', 'bot');
+    }
+  }
+
+  sendBtn.addEventListener('click', ()=>{
+    const v = input.value.trim();
+    if(v) ask(v);
+  });
+  input.addEventListener('keydown',(e)=>{
+    if(e.key==='Enter'){
+      const v = input.value.trim();
+      if(v) ask(v);
+    }
+  });
+
+  // Mensaje inicial
+  ask('Hola');
+</script>
+</body>
+</html>
